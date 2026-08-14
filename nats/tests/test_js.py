@@ -3993,6 +3993,29 @@ class KVTest(SingleJetStreamServerTestCase):
         await nc.close()
 
     @async_test
+    async def test_kv_purge_deletes_stops_watcher(self):
+        errors = []
+
+        async def error_handler(e):
+            print("Error:", e, type(e))
+            errors.append(e)
+
+        nc = await nats.connect(error_cb=error_handler)
+        js = nc.jetstream()
+
+        kv = await js.create_key_value(bucket="KVS3", history=10)
+
+        for i in range(0, 10):
+            await kv.put(f"key-{i}", f"{i}".encode())
+            await kv.delete(f"key-{i}")
+
+        subs_before = len(nc._subs)
+        await kv.purge_deletes(olderthan=-1)
+        assert len(nc._subs) == subs_before
+
+        await nc.close()
+
+    @async_test
     async def test_purge_stream(self):
         errors = []
 
