@@ -949,6 +949,19 @@ async def test_purge_deletes(jetstream: JetStream):
     assert info.state.messages == 0
 
 
+async def test_purge_deletes_closes_consumer(jetstream: JetStream):
+    """PurgeDeletes closes its ordered consumer."""
+    kv = await create_key_value(jetstream, KeyValueConfig(bucket="KVS", history=10))
+
+    await kv.put("key", b"value")
+    await kv.delete("key")
+
+    await kv.purge_deletes(older_than=timedelta(seconds=-1))
+
+    info = await jetstream.get_stream_info("KV_KVS")
+    assert info.state.consumer_count == 0
+
+
 async def test_status_bytes(jetstream: JetStream):
     """Status reports correct byte count."""
     kv = await create_key_value(jetstream, KeyValueConfig(bucket="TEST"))

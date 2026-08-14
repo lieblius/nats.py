@@ -600,15 +600,16 @@ class KeyValue:
             deliver_policy="all",
         )
         consumer = await self._js.ordered_consumer(self._stream_name, config)
-        info = await consumer.get_info()
+        try:
+            info = await consumer.get_info()
 
-        delete_markers: list[KeyValueEntry] = []
-        if info.num_pending > 0:
-            hist = KeyHistory(consumer, (await consumer.messages()).__aiter__(), self._pre, self._name)
-            async for entry in hist:
-                if entry.operation in (KeyValueOp.DELETE, KeyValueOp.PURGE):
-                    delete_markers.append(entry)
-        else:
+            delete_markers: list[KeyValueEntry] = []
+            if info.num_pending > 0:
+                hist = KeyHistory(consumer, (await consumer.messages()).__aiter__(), self._pre, self._name)
+                async for entry in hist:
+                    if entry.operation in (KeyValueOp.DELETE, KeyValueOp.PURGE):
+                        delete_markers.append(entry)
+        finally:
             await consumer.close()
 
         now = datetime.now(timezone.utc)
