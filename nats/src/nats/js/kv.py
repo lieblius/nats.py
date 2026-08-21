@@ -360,12 +360,15 @@ class KeyValue:
 
         watcher = await self.watchall()
         delete_markers = []
-        async for update in watcher:
-            if update is None:
-                break
+        try:
+            async for update in watcher:
+                if update is None:
+                    break
 
-            if update.operation == KV_DEL or update.operation == KV_PURGE:
-                delete_markers.append(update)
+                if update.operation == KV_DEL or update.operation == KV_PURGE:
+                    delete_markers.append(update)
+        finally:
+            await watcher.stop()
 
         for entry in delete_markers:
             keep = 0
